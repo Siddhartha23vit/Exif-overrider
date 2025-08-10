@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Geoimgr - Geotagging and Metadata Editor</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <style>
+    :root {
+      --primary-color: #3498db;
+      --secondary-color: #2ecc71;
+      --bg-color: #f8f9fa;
+      --card-bg: #ffffff;
+      --text-color: #333333;
+      --border-radius: 12px;
+      --box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      padding: 30px 0;
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 800px;
+    }
+
+    .app-card {
+      background-color: var(--card-bg);
+      border-radius: var(--border-radius);
+      box-shadow: var(--box-shadow);
+      padding: 30px;
+      margin-bottom: 30px;
+    }
+
+    .app-title {
+      font-weight: 700;
+      margin-bottom: 25px;
+      color: var(--primary-color);
+      text-align: center;
+    }
+
+    .form-control {
+      border-radius: var(--border-radius);
+      padding: 12px 15px;
+      border: 1px solid #e0e0e0;
+      transition: all 0.3s ease;
+    }
+
+    .form-control:focus {
+      box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.25);
+      border-color: var(--primary-color);
+    }
+
+    .btn {
+      border-radius: var(--border-radius);
+      padding: 12px 20px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+
+    .btn-primary {
+      background-color: var(--primary-color);
+      border-color: var(--primary-color);
+    }
+
+    .btn-primary:hover {
+      background-color: #2980b9;
+      border-color: #2980b9;
+    }
+
+    .btn-success {
+      background-color: var(--secondary-color);
+      border-color: var(--secondary-color);
+    }
+
+    .btn-success:hover {
+      background-color: #27ae60;
+      border-color: #27ae60;
+    }
+
+    .loading {
+      display: none;
+      text-align: center;
+      margin: 20px 0;
+    }
+
+    .error-message {
+      display: none;
+      color: #e74c3c;
+      margin: 15px 0;
+      padding: 10px;
+      border-radius: var(--border-radius);
+      background-color: #fadbd8;
+    }
+
+    .btn-download {
+      margin-top: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .result-card {
+      border-radius: var(--border-radius);
+      box-shadow: var(--box-shadow);
+      background-color: var(--card-bg);
+      padding: 25px;
+    }
+
+    .result-image {
+      border-radius: var(--border-radius);
+      margin-bottom: 20px;
+      width: 100%;
+      height: auto;
+    }
+
+    .info-item {
+      margin-bottom: 15px;
+      border-bottom: 1px solid #eee;
+      padding-bottom: 10px;
+    }
+
+    .info-label {
+      font-weight: 600;
+      color: var(--primary-color);
+    }
+
+    .custom-file-upload {
+      border: 2px dashed #ccc;
+      border-radius: var(--border-radius);
+      padding: 30px;
+      cursor: pointer;
+      text-align: center;
+      margin-bottom: 20px;
+      transition: all 0.3s ease;
+    }
+
+    .custom-file-upload:hover {
+      border-color: var(--primary-color);
+    }
+
+    .upload-icon {
+      font-size: 3rem;
+      color: var(--primary-color);
+      margin-bottom: 15px;
+    }
+
+    .input-group-text {
+      background-color: var(--primary-color);
+      color: white;
+      border-radius: var(--border-radius) 0 0 var(--border-radius);
+      border: none;
+    }
+
+    .coordinate-input-group {
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 15px;
+    }
+
+    .coordinate-input-group label {
+      margin-bottom: 5px;
+    }
+
+    @media (min-width: 768px) {
+      .coordinate-inputs {
+        display: flex;
+        gap: 15px;
+      }
+
+      .coordinate-input-group {
+        flex: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1 class="app-title">
+      <i class="fas fa-map-marker-alt"></i> Geoimgr
+      <small class="d-block fs-6 mt-2 text-muted">Geotagging & Metadata Editor</small>
+    </h1>
+    
+    <div class="app-card">
+      <form id="imageForm">
+        <!-- Image Upload Section -->
+        <div class="custom-file-upload" id="dropArea">
+          <div class="upload-icon">
+            <i class="fas fa-cloud-upload-alt"></i>
+          </div>
+          <p class="mb-2">Drag & drop an image here, or click to browse</p>
+          <p class="text-muted small">Supports JPG, PNG</p>
+          <input type="file" class="d-none" id="imageUpload" accept="image/*" required>
+        </div>
+        <div id="selectedFile" class="alert alert-info d-none">
+          <i class="fas fa-file-image"></i> <span id="fileName"></span>
+        </div>
+
+        <!-- Metadata Fields -->
+        <div class="mb-3">
+          <label for="title" class="form-label">
+            <i class="fas fa-heading"></i> Title
+          </label>
+          <input type="text" class="form-control" id="title" placeholder="Enter image title">
+        </div>
+
+        <div class="mb-3">
+          <label for="subject" class="form-label">
+            <i class="fas fa-bookmark"></i> Subject
+          </label>
+          <input type="text" class="form-control" id="subject" placeholder="Enter image subject">
+        </div>
+
+        <div class="mb-3">
+          <label for="keywords" class="form-label">
+            <i class="fas fa-tags"></i> Keywords / Tags
+          </label>
+          <input type="text" class="form-control" id="keywords" placeholder="Enter keywords or tags separated by commas">
+        </div>
+
+        <div class="mb-3">
+          <label for="description" class="form-label">
+            <i class="fas fa-align-left"></i> Comments
+          </label>
+          <textarea class="form-control" id="description" rows="3" placeholder="Enter description"></textarea>
+        </div>
+
+        <div class="coordinate-inputs">
+          <div class="coordinate-input-group">
+            <label for="latitude" class="form-label">
+              <i class="fas fa-globe-americas"></i> Latitude
+            </label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="fas fa-arrows-alt-v"></i></span>
+              <input type="number" class="form-control" id="latitude" placeholder="e.g. 40.7128" step="any">
+            </div>
+          </div>
+
+          <div class="coordinate-input-group">
+            <label for="longitude" class="form-label">
+              <i class="fas fa-globe-americas"></i> Longitude
+            </label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="fas fa-arrows-alt-h"></i></span>
+              <input type="number" class="form-control" id="longitude" placeholder="e.g. -74.0060" step="any">
+            </div>
+          </div>
+        </div>
+
+        <div class="loading">
+          <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+          </div>
+          <p>Processing your image...</p>
+        </div>
+
+        <div class="error-message" id="errorMessage"></div>
+
+        <button type="submit" class="btn btn-primary w-100">
+          <i class="fas fa-edit me-2"></i> Process Image
+        </button>
+      </form>
+    </div>
+
+    <!-- Display Geotagged Image -->
+    <div id="result" class="result-card mt-4" style="display: none;">
+      <h3 class="mb-4 text-center">Geotagged Image</h3>
+      <img id="geotaggedImage" class="result-image" src="" alt="Geotagged Image">
+      
+      <div class="info-item">
+        <span class="info-label"><i class="fas fa-heading me-2"></i>Title:</span> 
+        <span id="titleDisplay"></span>
+      </div>
+      
+      <div class="info-item">
+        <span class="info-label"><i class="fas fa-bookmark me-2"></i>Subject:</span> 
+        <span id="subjectDisplay"></span>
+      </div>
+      
+      <div class="info-item">
+        <span class="info-label"><i class="fas fa-tags me-2"></i>Keywords/Tags:</span> 
+        <span id="keywordsDisplay"></span>
+      </div>
+      
+      <div class="info-item">
+        <span class="info-label"><i class="fas fa-align-left me-2"></i>Description:</span> 
+        <span id="descriptionDisplay"></span>
+      </div>
+      
+      <div class="info-item">
+        <span class="info-label"><i class="fas fa-map-marker-alt me-2"></i>GPS Coordinates:</span><br>
+        <span class="ms-3">Latitude: <span id="latitudeDisplay"></span></span><br>
+        <span class="ms-3">Longitude: <span id="longitudeDisplay"></span></span>
+      </div>
+      
+      <a id="downloadLink" href="#" class="btn btn-success btn-download" download="geotagged-image.jpg">
+        <i class="fas fa-download"></i> Download Geotagged Image
+      </a>
+    </div>
+  </div>
+
+  <script>
+    // Drag and drop functionality for the file upload
+    const dropArea = document.getElementById('dropArea');
+    const fileInput = document.getElementById('imageUpload');
+    const selectedFileDiv = document.getElementById('selectedFile');
+    const fileNameSpan = document.getElementById('fileName');
+
+    dropArea.addEventListener('click', () => fileInput.click());
+
+    dropArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropArea.style.borderColor = '#3498db';
+      dropArea.style.backgroundColor = 'rgba(52, 152, 219, 0.1)';
+    });
+
+    dropArea.addEventListener('dragleave', () => {
+      dropArea.style.borderColor = '#ccc';
+      dropArea.style.backgroundColor = 'transparent';
+    });
+
+    dropArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropArea.style.borderColor = '#ccc';
+      dropArea.style.backgroundColor = 'transparent';
+      
+      if (e.dataTransfer.files.length) {
+        fileInput.files = e.dataTransfer.files;
+        updateFileName(e.dataTransfer.files[0].name);
+      }
+    });
+
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files.length) {
+        updateFileName(fileInput.files[0].name);
+      }
+    });
+
+    function updateFileName(name) {
+      fileNameSpan.textContent = name;
+      selectedFileDiv.classList.remove('d-none');
+    }
+
+    // Handle form submission and interact with backend API
+    document.getElementById('imageForm').addEventListener('submit', async function(event) {
+      event.preventDefault();
+
+      const imageFile = document.getElementById('imageUpload').files[0];
+      const title = document.getElementById('title').value;
+      const subject = document.getElementById('subject').value;
+      const keywords = document.getElementById('keywords').value;
+      const description = document.getElementById('description').value;
+      const latitude = document.getElementById('latitude').value;
+      const longitude = document.getElementById('longitude').value;
+
+      if (!imageFile) {
+        showError('Please upload an image!');
+        return;
+      }
+
+      // Show loading state
+      document.querySelector('.loading').style.display = 'block';
+      document.querySelector('.error-message').style.display = 'none';
+      document.getElementById('result').style.display = 'none';
+
+      // Create FormData object for multipart form-data request
+      const formData = new FormData();
+      formData.append('image', imageFile);
+      formData.append('title', title);
+      formData.append('subject', subject);
+      formData.append('tags', keywords);
+      formData.append('description', description);
+      formData.append('latitude', latitude);
+      formData.append('longitude', longitude);
+
+      try {
+        // Send the image and metadata to the backend for geotagging
+        const response = await fetch('http://localhost:3000/geotag', {
+          method: 'POST',
+          body: formData,
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+          // Display the geotagged image and metadata
+          document.getElementById('result').style.display = 'block';
+          document.getElementById('geotaggedImage').src = result.imageUrl;
+          document.getElementById('titleDisplay').textContent = result.title || 'N/A';
+          document.getElementById('subjectDisplay').textContent = result.subject || 'N/A';
+          document.getElementById('keywordsDisplay').textContent = result.keywords || 'N/A';
+          document.getElementById('descriptionDisplay').textContent = result.description || 'N/A';
+          document.getElementById('latitudeDisplay').textContent = result.latitude || 'N/A';
+          document.getElementById('longitudeDisplay').textContent = result.longitude || 'N/A';
+          
+          // Set up the download link
+          const downloadLink = document.getElementById('downloadLink');
+          const imageUrl = result.imageUrl;
+          const imagePath = imageUrl.split('/').pop(); // Extract filename from URL
+          downloadLink.href = `http://localhost:3000/download/${imagePath}`;
+          
+          // Create a meaningful filename based on tags or description
+          let filename = 'geotagged-image.jpg';
+          if (keywords) {
+            filename = `${keywords.split(' ')[0].split(',')[0]}-geotagged.jpg`;
+          } else if (description) {
+            filename = `${description.substring(0, 20).replace(/[^a-z0-9]/gi, '-')}-geotagged.jpg`;
+          }
+          
+          downloadLink.setAttribute('download', filename);
+          
+          // Scroll to the result
+          document.getElementById('result').scrollIntoView({ behavior: 'smooth' });
+        } else {
+          showError(result.message || 'Error uploading the image');
+        }
+      } catch (error) {
+        console.error('Error:', error);
+        showError('An error occurred while processing the image. Please try again.');
+      } finally {
+        // Hide loading state
+        document.querySelector('.loading').style.display = 'none';
+      }
+    });
+
+    function showError(message) {
+      const errorElement = document.getElementById('errorMessage');
+      errorElement.textContent = message;
+      errorElement.style.display = 'block';
+    }
+  </script>
+</body>
+</html>
